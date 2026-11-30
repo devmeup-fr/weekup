@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+   <stop offset="0" stop-color="#5B3767"/><stop offset="1" stop-color="#120B16"/>
+  </linearGradient>
+  <radialGradient id="sun" gradientUnits="userSpaceOnUse" cx="260" cy="560" r="420">
+   <stop offset="0" stop-color="#fea071" stop-opacity="0.7"/>
+   <stop offset="0.55" stop-color="#fea071" stop-opacity="0.15"/>
+   <stop offset="1" stop-color="#fea071" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <rect width="1024" height="500" fill="url(#sky)"/>
+ <rect width="1024" height="500" fill="url(#sun)"/>
+ <g transform="translate(260 250) scale(0.5) translate(-500 -472)">
+  <path d="M359.1,206.1 A112,112 0 0 0 192.6,356.0 Z" fill="#fea071"/>
+  <path d="M807.4,356.0 A112,112 0 0 0 640.9,206.1 Z" fill="#fea071"/>
+  <line x1="686.4" y1="752.2" x2="753.9" y2="832.6" stroke="#fea071" stroke-width="54" stroke-linecap="round"/>
+  <line x1="313.6" y1="752.2" x2="246.1" y2="832.6" stroke="#fea071" stroke-width="54" stroke-linecap="round"/>
+  <rect x="466" y="178" width="68" height="44" rx="14" fill="#fea071"/>
+  <circle cx="500" cy="530" r="290" fill="#2B1D34" stroke="#fea071" stroke-width="58"/>
+  <line x1="500" y1="530" x2="377.1" y2="444.0" stroke="#fff1e6" stroke-width="40" stroke-linecap="round"/>
+  <line x1="500" y1="530" x2="677.5" y2="427.5" stroke="#fff1e6" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="500" cy="530" r="34" fill="#fea071"/>
+  <circle cx="326" cy="680" r="20" fill="#fea071"/>
+  <circle cx="384" cy="680" r="20" fill="#fea071"/>
+  <circle cx="442" cy="680" r="20" fill="#fea071"/>
+  <circle cx="500" cy="680" r="20" fill="#fea071"/>
+  <circle cx="558" cy="680" r="20" fill="#fea071"/>
+  <circle cx="616" cy="680" r="15" fill="none" stroke="#6E6075" stroke-width="8"/>
+  <circle cx="674" cy="680" r="15" fill="none" stroke="#6E6075" stroke-width="8"/>
+ </g>
+ <g font-family="Roboto">
+  <text x="480" y="228" font-size="104" font-weight="700" fill="#fff1e6">WeekUp</text>
+  <text x="484" y="288" font-size="34" font-weight="500" fill="#fea071">The alarm that follows your week</text>
+  <text x="485" y="336" font-size="21" fill="#A898AE">Every other week · Holidays · Vacation mode</text>
+ </g>
+</svg>
