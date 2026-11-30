@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:alarm/alarm.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:weekup/core/utils/localization_util.dart';
 import 'package:weekup/models/alarm_model.dart';
+import 'package:weekup/models/vacation.dart';
 import 'package:weekup/screens/planning_screen.dart';
 import 'package:weekup/screens/settings_screen.dart';
 import 'package:weekup/services/alarm_log_service.dart';
@@ -19,7 +22,6 @@ import '../services/alarm_permissions_service.dart';
 import '../widgets/alarm_tile.dart';
 import 'alarm_edit_screen.dart';
 import 'alarm_ring_screen.dart';
-import 'package:weekup/models/vacation.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -39,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static StreamSubscription<AlarmSettings>? ringSubscription;
   bool _ringScreenOpen = false;
   Timer? _ticker;
+  StreamSubscription<Uri?>? _widgetClicks;
 
   @override
   void initState() {
@@ -59,6 +62,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       }
       if (mounted) await _resync();
+      if (Platform.isAndroid && mounted) {
+        _onWidgetLink(await HomeWidget.initiallyLaunchedFromHomeWidget());
+        _widgetClicks = HomeWidget.widgetClicked.listen(_onWidgetLink);
+      }
     });
     unawaited(loadAlarms());
   }
@@ -142,7 +149,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
+    _widgetClicks?.cancel();
     super.dispose();
+  }
+
+  /// Boutons du widget d'écran d'accueil : `weekup://vacation` ouvre le choix
+  /// des vacances, `weekup://planning` le planning.
+  void _onWidgetLink(Uri? uri) {
+    if (uri == null || !mounted || _ringScreenOpen) return;
+    switch (uri.host) {
+      case 'vacation':
+        unawaited(_vacation());
+      case 'planning':
+        unawaited(_navigateTo(const PlanningScreen()));
+    }
   }
 
   Future<void> _navigateTo(Widget screen) async {

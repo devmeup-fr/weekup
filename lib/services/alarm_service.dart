@@ -55,6 +55,19 @@ class AlarmNotificationTexts {
         tomorrow: context.translate('day.tomorrow'),
         snooze: context.translate('logs_isSnooze'),
         locale: Localizations.localeOf(context).languageCode,
+        once: context.translate('repeat.once'),
+        everyday: context.translate('repeat.everyday'),
+        weekdays: context.translate('repeat.weekdays'),
+        weekend: context.translate('repeat.weekend'),
+        everyNWeeks: context.translate('x_weeks'),
+        dayLetters: [
+          for (var i = 1; i <= 7; i++) context.translate('day_$i'),
+        ],
+        vacation: context.translate('vacation.title'),
+        vacationOn: context.translate('vacation.banner'),
+        vacationPlanned: context.translate('vacation.banner_upcoming'),
+        week: context.translate('planning.title'),
+        noAlarm: context.translate('planning.no_alarm'),
       ),
     );
   }
@@ -482,7 +495,12 @@ class AlarmService {
     }
 
     try {
-      await NextAlarmWidgetService.update(forWidget, texts.widget);
+      await NextAlarmWidgetService.update(
+        alarms: alarms,
+        occurrences: forWidget,
+        texts: texts.widget,
+        vacation: vacation,
+      );
     } catch (e, s) {
       debugPrint('Echec mise à jour du widget: $e\n$s');
     }
