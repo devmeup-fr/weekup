@@ -3,6 +3,7 @@ import 'package:weekup/core/utils/localization_util.dart';
 import 'package:weekup/models/alarm_model.dart';
 import 'package:weekup/theme/colors.dart';
 import 'package:weekup/utils/alarm_format.dart';
+import 'package:weekup/models/vacation.dart';
 
 /// Carte d'en-tête : prochaine alarme + compte à rebours + rappel différé.
 class NextAlarmSet extends StatelessWidget {
@@ -11,14 +12,14 @@ class NextAlarmSet extends StatelessWidget {
     required this.next,
     this.snooze,
     required this.onCancelSnooze,
-    this.resumeAt,
+    this.vacation,
     this.onEndVacation,
   });
 
   final ({AlarmModel alarm, DateTime date})? next;
   final AlarmModel? snooze;
   final VoidCallback onCancelSnooze;
-  final DateTime? resumeAt;
+  final Vacation? vacation;
   final VoidCallback? onEndVacation;
 
   @override
@@ -26,19 +27,25 @@ class NextAlarmSet extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final next = this.next;
 
-    final vacation = resumeAt == null
+    final period = vacation;
+    final vacationBanner = period == null
         ? null
         : Padding(
             padding: const EdgeInsets.only(top: 16),
             child: _Banner(
               icon: Icons.beach_access_rounded,
-              text: context.translate('vacation.banner', translationParams: {
-                'day': formatRelativeDay(
-                  context,
-                  resumeAt!.subtract(const Duration(days: 1)),
-                  inSentence: true,
-                ),
-              }),
+              text: period.isOngoing()
+                  ? context.translate('vacation.banner', translationParams: {
+                      'day': formatRelativeDay(context, period.lastDay,
+                          inSentence: true),
+                    })
+                  : context.translate('vacation.banner_upcoming',
+                      translationParams: {
+                          'from': formatRelativeDay(context, period.firstDay,
+                              inSentence: true),
+                          'to': formatRelativeDay(context, period.lastDay,
+                              inSentence: true),
+                        }),
               action: context.translate('vacation.resume_short'),
               onAction: onEndVacation,
             ),
@@ -79,7 +86,7 @@ class NextAlarmSet extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (vacation != null) vacation,
+                if (vacationBanner != null) vacationBanner,
               ],
             )
           : Column(
@@ -163,7 +170,7 @@ class NextAlarmSet extends StatelessWidget {
                       onAction: onCancelSnooze,
                     ),
                   ),
-                if (vacation != null) vacation,
+                if (vacationBanner != null) vacationBanner,
               ],
             ),
     );

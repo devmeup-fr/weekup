@@ -20,6 +20,7 @@ enum PrefStorageKeys {
   snoozeChainCount,
   snoozeChainAt,
   vacationResumeAt,
+  vacationStart,
   upcomingMinutes,
   silenceAfterMinutes;
 }

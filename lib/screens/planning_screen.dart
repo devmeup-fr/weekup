@@ -8,6 +8,7 @@ import 'package:weekup/services/settings_service.dart';
 import 'package:weekup/theme/colors.dart';
 import 'package:weekup/utils/alarm_format.dart';
 import 'package:weekup/utils/holidays.dart';
+import 'package:weekup/models/vacation.dart';
 
 /// Ce qui sonne (ou non) d'aujourd'hui à la fin de la semaine prochaine.
 class PlanningScreen extends StatefulWidget {
@@ -27,7 +28,7 @@ class _PlanningEntry {
 class _PlanningScreenState extends State<PlanningScreen> {
   final alarmService = AlarmService();
   List<AlarmModel>? alarms;
-  DateTime? resumeAt;
+  Vacation? vacation;
 
   @override
   void initState() {
@@ -37,11 +38,11 @@ class _PlanningScreenState extends State<PlanningScreen> {
 
   Future<void> _load() async {
     final loaded = await alarmService.cleanup();
-    final vacation = await AppSettings.vacationResumeAt();
+    final loadedVacation = await AppSettings.vacation();
     if (!mounted) return;
     setState(() {
       alarms = loaded;
-      resumeAt = vacation;
+      vacation = loadedVacation;
     });
   }
 
@@ -76,7 +77,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     final to = days.last.add(const Duration(days: 1));
     final byDay = {for (final d in days) d: <_PlanningEntry>[]};
     for (final alarm in alarms!) {
-      for (final o in alarm.occurrencesBetween(from, to, resumeAt: resumeAt)) {
+      for (final o in alarm.occurrencesBetween(from, to, vacation: vacation)) {
         final day = DateTime(o.date.year, o.date.month, o.date.day);
         byDay[day]?.add(_PlanningEntry(alarm, o));
       }
@@ -110,7 +111,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       items.add(_DayRow(
         day: day,
         entries: entries[day]!,
-        onVacation: resumeAt != null && day.isBefore(resumeAt!),
+        onVacation: vacation?.covers(day) ?? false,
         onTap: _edit,
       ));
     }

@@ -3,6 +3,7 @@ import 'package:weekup/core/utils/localization_util.dart';
 import 'package:weekup/models/alarm_model.dart';
 import 'package:weekup/theme/colors.dart';
 import 'package:weekup/utils/alarm_format.dart';
+import 'package:weekup/models/vacation.dart';
 
 enum AlarmTileAction { skip, unskip, duplicate, delete }
 
@@ -14,7 +15,7 @@ class AlarmTile extends StatelessWidget {
     this.onDismissed,
     required this.onToggleActive,
     required this.onAction,
-    this.resumeAt,
+    this.vacation,
   });
 
   final AlarmModel alarm;
@@ -22,16 +23,18 @@ class AlarmTile extends StatelessWidget {
   final void Function()? onDismissed;
   final void Function(bool) onToggleActive;
   final void Function(AlarmTileAction) onAction;
-  final DateTime? resumeAt;
+  final Vacation? vacation;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final active = alarm.isActive;
     final skipping = alarm.isSkipping();
-    final next = alarm.getNextOccurrence(resumeAt: resumeAt);
-    final paused =
-        resumeAt != null && !alarm.isOneShot && !alarm.ignoreVacation && active;
+    final next = alarm.getNextOccurrence(vacation: vacation);
+    final paused = (vacation?.isOngoing() ?? false) &&
+        !alarm.isOneShot &&
+        !alarm.ignoreVacation &&
+        active;
     final mainColor = active ? Colors.white : ThemeColors.textFaint;
     final subColor = active ? ThemeColors.textMuted : ThemeColors.textFaint;
 

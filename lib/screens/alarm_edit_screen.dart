@@ -11,6 +11,7 @@ import 'package:weekup/services/custom_sound_service.dart';
 import 'package:weekup/services/settings_service.dart';
 import 'package:weekup/theme/colors.dart';
 import 'package:weekup/utils/alarm_format.dart';
+import 'package:weekup/models/vacation.dart';
 
 const audioOptions = [
   'marimba.mp3',
@@ -46,8 +47,6 @@ String audioLabel(String file) => file
 /// Son joué si un son importé a disparu.
 const fallbackSound = 'default_alarm.mp3';
 
-enum _RepeatPreset { once, weekdays, weekend, everyday, custom }
-
 class AlarmEditScreen extends StatefulWidget {
   const AlarmEditScreen({super.key, this.alarm});
 
@@ -82,7 +81,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
   late int recurrenceWeeks;
   late bool skipHolidays;
   late bool ignoreVacation;
-  DateTime? resumeAt;
+  Vacation? vacation;
 
   @override
   void initState() {
@@ -97,8 +96,8 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
     CustomSoundService.list().then((l) {
       if (mounted) setState(() => customSounds = l);
     });
-    AppSettings.vacationResumeAt().then((r) {
-      if (mounted && r != null) setState(() => resumeAt = r);
+    AppSettings.vacation().then((v) {
+      if (mounted && v != null) setState(() => vacation = v);
     });
 
     final alarm = widget.alarm;
@@ -191,37 +190,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
       createdAt: now,
       createdFor: createdFor,
     );
-  }
-
-  _RepeatPreset get _preset {
-    final d = selectedDays;
-    if (d.every((x) => !x)) return _RepeatPreset.once;
-    if (d.every((x) => x)) return _RepeatPreset.everyday;
-    if (d.sublist(0, 5).every((x) => x) && !d[5] && !d[6]) {
-      return _RepeatPreset.weekdays;
-    }
-    if (d.sublist(0, 5).every((x) => !x) && d[5] && d[6]) {
-      return _RepeatPreset.weekend;
-    }
-    return _RepeatPreset.custom;
-  }
-
-  void _applyPreset(_RepeatPreset preset) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      switch (preset) {
-        case _RepeatPreset.once:
-          selectedDays = List.filled(7, false);
-        case _RepeatPreset.weekdays:
-          selectedDays = [true, true, true, true, true, false, false];
-        case _RepeatPreset.weekend:
-          selectedDays = [false, false, false, false, false, true, true];
-        case _RepeatPreset.everyday:
-          selectedDays = List.filled(7, true);
-        case _RepeatPreset.custom:
-          break;
-      }
-    });
   }
 
   // ---------------------------------------------------
@@ -580,50 +548,9 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
     );
   }
 
-  /// Puces de choix qui passent à la ligne plutôt que de déborder.
-  Widget _choiceChips<T>({
-    required Map<T, String> options,
-    required bool Function(T) isSelected,
-    required void Function(T) onSelected,
-  }) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final e in options.entries)
-          ChoiceChip(
-            label: Text(e.value),
-            selected: isSelected(e.key),
-            showCheckmark: false,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: isSelected(e.key) ? ThemeColors.night : Colors.white,
-                ),
-            onSelected: (_) => onSelected(e.key),
-          ),
-      ],
-    );
-  }
-
-  Widget _presetChips() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: _choiceChips<_RepeatPreset>(
-        options: {
-          _RepeatPreset.once: context.translate('repeat.once'),
-          _RepeatPreset.weekdays: context.translate('repeat.weekdays'),
-          _RepeatPreset.weekend: context.translate('repeat.weekend'),
-          _RepeatPreset.everyday: context.translate('repeat.everyday'),
-        },
-        isSelected: (p) => _preset == p,
-        onSelected: _applyPreset,
-      ),
-    );
-  }
-
   Widget _dayToggles() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       child: LayoutBuilder(
         builder: (context, constraints) {
           const gap = 8.0;
@@ -671,35 +598,85 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
     );
   }
 
-  Widget _frequencySelector() {
+  /// Une option de fréquence : bouton plein si choisie, grisée si aucun
+  /// jour n'est sélectionné (alarme ponctuelle, la fréquence ne s'applique pas).
+  Widget _frequencyOption(int weeks,
+      {required bool enabled, bool large = false}) {
+    final selected = enabled && recurrenceWeeks == weeks;
+    final label = weeks == 1
+        ? context.translate('repeat.weekly_short')
+        : context.translate('repeat.n_weeks_short',
+            translationParams: {'weeks': '$weeks'});
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      child: Material(
+        color: selected ? ThemeColors.secondary : ThemeColors.nightSurfaceHigh,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled
+              ? () {
+                  HapticFeedback.selectionClick();
+                  setState(() => recurrenceWeeks = weeks);
+                }
+              : null,
+          child: Container(
+            height: large ? 52 : 44,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: (large
+                      ? Theme.of(context).textTheme.titleMedium
+                      : Theme.of(context).textTheme.labelLarge)
+                  ?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: !enabled
+                    ? ThemeColors.textFaint
+                    : selected
+                        ? ThemeColors.night
+                        : Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _frequencySelector({required bool enabled}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.translate('repeat_every'),
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: ThemeColors.textMuted),
-          ),
-          const SizedBox(height: 12),
-          _choiceChips<int>(
-            options: {
-              for (final w in [1, 2, 3, 4])
-                w: w == 1
-                    ? context.translate('repeat.weekly_short')
-                    : context.translate('repeat.n_weeks_short',
-                        translationParams: {'weeks': '$w'}),
-            },
-            isSelected: (w) => recurrenceWeeks == w,
-            onSelected: (w) {
-              HapticFeedback.selectionClick();
-              setState(() => recurrenceWeeks = w);
-            },
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: enabled ? 1 : 0.5,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.translate('repeat_every'),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: ThemeColors.textMuted),
+            ),
+            const SizedBox(height: 12),
+            _frequencyOption(1, enabled: enabled, large: true),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final w in [2, 3, 4]) ...[
+                  if (w > 2) const SizedBox(width: 8),
+                  Expanded(child: _frequencyOption(w, enabled: enabled)),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -751,7 +728,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
   @override
   Widget build(BuildContext context) {
     final preview = _buildModel();
-    final nextDate = preview.getNextOccurrence(resumeAt: resumeAt);
+    final nextDate = preview.getNextOccurrence(vacation: vacation);
     final isOnce = preview.isOneShot;
     final textTheme = Theme.of(context).textTheme;
     final mutedStyle = textTheme.bodyMedium?.copyWith(
@@ -828,34 +805,16 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
 
                   // --- Répétition ---
                   _section(context.translate('repeat_on'), [
-                    _presetChips(),
                     _dayToggles(),
-                    if (!isOnce) ...[
-                      const Divider(),
-                      _frequencySelector(),
-                      const Divider(),
-                      SwitchListTile(
-                        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-                        secondary: const Icon(Icons.celebration_outlined),
-                        title: Text(context.translate('holidays.skip')),
-                        subtitle: Text(context.translate('holidays.skip_hint'),
-                            style: mutedStyle),
-                        value: skipHolidays,
-                        onChanged: (v) => setState(() => skipHolidays = v),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Text(
+                        context.translate(
+                            isOnce ? 'repeat.once_hint' : 'repeat.days_hint'),
+                        style: mutedStyle,
                       ),
-                      const Divider(),
-                      SwitchListTile(
-                        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-                        secondary: const Icon(Icons.beach_access_outlined),
-                        title: Text(context.translate('vacation.ignore')),
-                        subtitle: Text(
-                          context.translate('vacation.ignore_hint'),
-                          style: mutedStyle,
-                        ),
-                        value: ignoreVacation,
-                        onChanged: (v) => setState(() => ignoreVacation = v),
-                      ),
-                    ],
+                    ),
+                    _frequencySelector(enabled: !isOnce),
                     const Divider(),
                     ListTile(
                       leading: const Icon(Icons.event_rounded),
@@ -879,6 +838,32 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                       onTap: _selectCreatedFor,
                     ),
                   ]),
+
+                  // --- Jours fériés et vacances : alarmes répétées seulement ---
+                  if (!isOnce)
+                    _section(context.translate('repeat.exceptions'), [
+                      SwitchListTile(
+                        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                        secondary: const Icon(Icons.celebration_outlined),
+                        title: Text(context.translate('holidays.skip')),
+                        subtitle: Text(context.translate('holidays.skip_hint'),
+                            style: mutedStyle),
+                        value: skipHolidays,
+                        onChanged: (v) => setState(() => skipHolidays = v),
+                      ),
+                      const Divider(),
+                      SwitchListTile(
+                        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                        secondary: const Icon(Icons.beach_access_outlined),
+                        title: Text(context.translate('vacation.ignore')),
+                        subtitle: Text(
+                          context.translate('vacation.ignore_hint'),
+                          style: mutedStyle,
+                        ),
+                        value: ignoreVacation,
+                        onChanged: (v) => setState(() => ignoreVacation = v),
+                      ),
+                    ]),
 
                   // --- Son ---
                   _section(context.translate('sound'), [
@@ -911,14 +896,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen> {
                       title: Text(context.translate('vibrate')),
                       value: vibrate,
                       onChanged: (v) => setState(() => vibrate = v),
-                    ),
-                    const Divider(),
-                    SwitchListTile(
-                      contentPadding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
-                      secondary: const Icon(Icons.repeat_rounded),
-                      title: Text(context.translate('loop_audio')),
-                      value: loopAudio,
-                      onChanged: (v) => setState(() => loopAudio = v),
                     ),
                   ]),
 

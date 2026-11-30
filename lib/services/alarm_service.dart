@@ -381,10 +381,10 @@ class AlarmService {
   // ---------------------------------------------------
   Future<({AlarmModel alarm, DateTime date})?> findNextAlarm() async {
     final alarms = await cleanup();
-    final resumeAt = await AppSettings.vacationResumeAt();
+    final vacation = await AppSettings.vacation();
     ({AlarmModel alarm, DateTime date})? next;
     for (final a in alarms) {
-      final date = a.getNextOccurrence(resumeAt: resumeAt);
+      final date = a.getNextOccurrence(vacation: vacation);
       if (date == null) continue;
       if (next == null || date.isBefore(next.date)) {
         next = (alarm: a, date: date);
@@ -407,7 +407,7 @@ class AlarmService {
   Future<void> _doSync(AlarmNotificationTexts texts) async {
     await texts.cache();
     final settings = await AppSettings.load();
-    final resumeAt = await AppSettings.vacationResumeAt();
+    final vacation = await AppSettings.vacation();
     final alarms = await cleanup();
 
     // Ne jamais toucher à une alarme qui sonne
@@ -432,7 +432,7 @@ class AlarmService {
       final dates = alarm.upcomingOccurrences(
         alarm.isSnooze ? 1 : occurrencesPerAlarm,
         now: now,
-        resumeAt: resumeAt,
+        vacation: vacation,
       );
       if (dates.isEmpty) continue;
       forWidget.addAll(dates.map((d) => (date: d, alarm: alarm)));
@@ -497,9 +497,9 @@ class AlarmService {
     AlarmModel alarm,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final resumeAt = await AppSettings.vacationResumeAt();
+    final vacation = await AppSettings.vacation();
     if (!context.mounted) return;
-    final nextOccurrence = alarm.getNextOccurrence(resumeAt: resumeAt);
+    final nextOccurrence = alarm.getNextOccurrence(vacation: vacation);
     if (!alarm.isActive || nextOccurrence == null) return;
 
     final message = context.translate(

@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weekup/core/enums/storage_keys_enum.dart';
+import 'package:weekup/models/vacation.dart';
 
 /// Réglages globaux de l'application (persistés dans SharedPreferences).
 class AppSettings {
@@ -27,32 +28,42 @@ class AppSettings {
     this.silenceAfterMinutes = 10,
   });
 
-  /// Mode vacances : date (locale, minuit) à laquelle les alarmes
-  /// récurrentes reprennent, ou null si aucune pause en cours.
-  static Future<DateTime?> vacationResumeAt() async {
+  /// Mode vacances en cours ou à venir, ou null s'il n'y en a pas.
+  /// Sans date de début enregistrée (ancienne version), les vacances ont
+  /// déjà commencé.
+  static Future<Vacation?> vacation() async {
     final prefs = await SharedPreferences.getInstance();
-    final ms = prefs.getInt(PrefStorageKeys.vacationResumeAt.name);
-    if (ms == null) return null;
-    final resumeAt = DateTime.fromMillisecondsSinceEpoch(ms);
-    if (!resumeAt.isAfter(DateTime.now())) {
-      await prefs.remove(PrefStorageKeys.vacationResumeAt.name);
+    final endMs = prefs.getInt(PrefStorageKeys.vacationResumeAt.name);
+    if (endMs == null) return null;
+    final end = DateTime.fromMillisecondsSinceEpoch(endMs);
+    if (!end.isAfter(DateTime.now())) {
+      await setVacation(null);
       return null;
     }
-    return resumeAt;
+    final startMs = prefs.getInt(PrefStorageKeys.vacationStart.name);
+    return Vacation(
+      start: startMs == null
+          ? DateTime(2000)
+          : DateTime.fromMillisecondsSinceEpoch(startMs),
+      end: end,
+    );
   }
 
-  /// [lastDayOff] : dernier jour de vacances inclus ; null pour reprendre.
-  static Future<void> setVacation(DateTime? lastDayOff) async {
+  /// Enregistre les vacances ; null pour reprendre les alarmes.
+  static Future<void> setVacation(Vacation? vacation) async {
     final prefs = await SharedPreferences.getInstance();
-    if (lastDayOff == null) {
+    if (vacation == null) {
       await prefs.remove(PrefStorageKeys.vacationResumeAt.name);
+      await prefs.remove(PrefStorageKeys.vacationStart.name);
       return;
     }
-    final resumeAt =
-        DateTime(lastDayOff.year, lastDayOff.month, lastDayOff.day + 1);
+    await prefs.setInt(
+      PrefStorageKeys.vacationStart.name,
+      vacation.start.millisecondsSinceEpoch,
+    );
     await prefs.setInt(
       PrefStorageKeys.vacationResumeAt.name,
-      resumeAt.millisecondsSinceEpoch,
+      vacation.end.millisecondsSinceEpoch,
     );
   }
 

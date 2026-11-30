@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weekup/models/alarm_model.dart';
+import 'package:weekup/models/vacation.dart';
 import 'package:weekup/utils/holidays.dart';
 
 const weekdays = [true, true, true, true, true, false, false];
@@ -44,9 +45,10 @@ void main() {
 
   test('mode vacances : les récurrentes reprennent au retour', () {
     final now = DateTime(2026, 12, 18, 8);
-    final resumeAt = DateTime(2027, 1, 4); // dernier jour off : 3 janvier
+    final vacation =
+        Vacation.days(DateTime(2026, 12, 18), DateTime(2027, 1, 3));
     expect(
-      _weekdayAlarm().upcomingOccurrences(2, now: now, resumeAt: resumeAt),
+      _weekdayAlarm().upcomingOccurrences(2, now: now, vacation: vacation),
       [DateTime(2027, 1, 4, 7), DateTime(2027, 1, 5, 7)],
     );
   });
@@ -62,7 +64,10 @@ void main() {
       createdFor: DateTime(2026, 12, 22),
     );
     expect(
-      flight.getNextOccurrence(now: now, resumeAt: DateTime(2027, 1, 4)),
+      flight.getNextOccurrence(
+          now: now,
+          vacation:
+              Vacation.days(DateTime(2026, 12, 18), DateTime(2027, 1, 3))),
       DateTime(2026, 12, 22, 5),
     );
   });
@@ -73,7 +78,7 @@ void main() {
     final list = alarm.occurrencesBetween(
       DateTime(2026, 12, 21),
       DateTime(2026, 12, 28),
-      resumeAt: DateTime(2026, 12, 24), // vacances lun.–mer.
+      vacation: Vacation.days(DateTime(2026, 12, 21), DateTime(2026, 12, 23)),
     );
     expect(list.map((o) => (o.date.day, o.excludedBy)).toList(), [
       (21, OccurrenceExclusion.paused),
@@ -86,16 +91,17 @@ void main() {
 
   test('« sonne aussi en vacances » ignore la pause', () {
     final now = DateTime(2026, 12, 18, 8);
-    final resumeAt = DateTime(2027, 1, 4);
+    final vacation =
+        Vacation.days(DateTime(2026, 12, 18), DateTime(2027, 1, 3));
     final pills = _weekdayAlarm(skipHolidays: false)..ignoreVacation = true;
     expect(
-      pills.getNextOccurrence(now: now, resumeAt: resumeAt),
+      pills.getNextOccurrence(now: now, vacation: vacation),
       DateTime(2026, 12, 21, 7),
     );
     final week = pills.occurrencesBetween(
       DateTime(2026, 12, 21),
       DateTime(2026, 12, 26),
-      resumeAt: resumeAt,
+      vacation: vacation,
     );
     expect(week.every((o) => o.rings), isTrue);
   });
@@ -105,9 +111,34 @@ void main() {
     expect(
       alarm.getNextOccurrence(
         now: DateTime(2026, 12, 24, 8),
-        resumeAt: DateTime(2027, 1, 4),
+        vacation: Vacation.days(DateTime(2026, 12, 18), DateTime(2027, 1, 3)),
       ),
       DateTime(2026, 12, 28, 7),
     );
+  });
+
+  test('vacances à venir : les alarmes sonnent jusqu\'au premier jour', () {
+    final now = DateTime(2026, 12, 14, 8); // lundi
+    final vacation =
+        Vacation.days(DateTime(2026, 12, 16), DateTime(2026, 12, 18));
+    expect(
+      _weekdayAlarm(skipHolidays: false)
+          .upcomingOccurrences(4, now: now, vacation: vacation),
+      [
+        DateTime(2026, 12, 15, 7), // mardi, avant les vacances
+        DateTime(2026, 12, 21, 7), // lundi suivant (mer.–ven. en pause)
+        DateTime(2026, 12, 22, 7),
+        DateTime(2026, 12, 23, 7),
+      ],
+    );
+  });
+
+  test('période de vacances : bornes incluses', () {
+    final v = Vacation.days(DateTime(2026, 12, 16), DateTime(2026, 12, 18));
+    expect(v.covers(DateTime(2026, 12, 15, 23, 59)), isFalse);
+    expect(v.covers(DateTime(2026, 12, 16)), isTrue);
+    expect(v.covers(DateTime(2026, 12, 18, 23, 59)), isTrue);
+    expect(v.covers(DateTime(2026, 12, 19)), isFalse);
+    expect(v.lastDay, DateTime(2026, 12, 18));
   });
 }

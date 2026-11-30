@@ -19,6 +19,7 @@ import '../services/alarm_permissions_service.dart';
 import '../widgets/alarm_tile.dart';
 import 'alarm_edit_screen.dart';
 import 'alarm_ring_screen.dart';
+import 'package:weekup/models/vacation.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,7 +32,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<AlarmModel> alarms = [];
   AlarmModel? snooze;
   ({AlarmModel alarm, DateTime date})? next;
-  DateTime? resumeAt;
+  Vacation? vacation;
   bool loaded = false;
   late AlarmService alarmService;
 
@@ -76,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> loadAlarms() async {
     final all = await alarmService.cleanup();
     final found = await alarmService.findNextAlarm();
-    final vacation = await AppSettings.vacationResumeAt();
+    final loadedVacation = await AppSettings.vacation();
     if (!mounted) return;
 
     final regular = all.where((a) => !a.isSnooze).toList()
@@ -91,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       alarms = regular;
       snooze = all.where((a) => a.isSnooze).firstOrNull;
       next = found;
-      resumeAt = vacation;
+      vacation = loadedVacation;
       loaded = true;
     });
   }
@@ -212,7 +213,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Mode vacances
   // ---------------------------------------------------
   Future<void> _vacation() async {
-    if (resumeAt != null) {
+    final current = vacation;
+    if (current != null) {
       final action = await showModalBottomSheet<String>(
         context: context,
         builder: (ctx) => SafeArea(
@@ -226,7 +228,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               ListTile(
                 leading: const Icon(Icons.alarm_on_rounded),
-                title: Text(ctx.translate('vacation.resume')),
+                title: Text(ctx.translate(current.isOngoing()
+                    ? 'vacation.resume'
+                    : 'vacation.cancel')),
                 onTap: () => Navigator.pop(ctx, 'resume'),
               ),
               const SizedBox(height: 8),
@@ -239,21 +243,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (!mounted) return;
 
+    // Premier et dernier jour de vacances, inclus
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final current = resumeAt?.subtract(const Duration(days: 1));
-    final picked = await showDatePicker(
+    final initialStart = current == null || current.start.isBefore(today)
+        ? today
+        : current.firstDay;
+    final picked = await showDateRangePicker(
       context: context,
       helpText: context.translate('vacation.pick'),
-      initialDate: current ?? today.add(const Duration(days: 6)),
+      saveText: context.translate('vacation.confirm'),
+      fieldStartLabelText: context.translate('vacation.first_day'),
+      fieldEndLabelText: context.translate('vacation.last_day'),
+      initialDateRange: DateTimeRange(
+        start: initialStart,
+        end: current?.lastDay ?? today.add(const Duration(days: 6)),
+      ),
       firstDate: today,
       lastDate: today.add(const Duration(days: 365)),
     );
-    if (picked != null) await _setVacation(picked);
+    if (picked != null) {
+      await _setVacation(Vacation.days(picked.start, picked.end));
+    }
   }
 
-  Future<void> _setVacation(DateTime? lastDayOff) async {
-    await AppSettings.setVacation(lastDayOff);
+  Future<void> _setVacation(Vacation? period) async {
+    await AppSettings.setVacation(period);
     if (!mounted) return;
     await alarmService.syncAlarms(AlarmNotificationTexts.of(context));
     await loadAlarms();
@@ -261,8 +276,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(context.translate(
-            lastDayOff == null ? 'vacation.resumed' : 'vacation.started')),
+        content: Text(context.translate(period == null
+            ? 'vacation.resumed'
+            : period.isOngoing()
+                ? 'vacation.started'
+                : 'vacation.planned')),
       ));
   }
 
@@ -302,10 +320,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             IconButton(
               tooltip: context.translate('vacation.title'),
               icon: Icon(
-                resumeAt != null
+                vacation != null
                     ? Icons.beach_access_rounded
                     : Icons.beach_access_outlined,
-                color: resumeAt != null ? ThemeColors.secondary : null,
+                color: vacation != null ? ThemeColors.secondary : null,
               ),
               onPressed: _vacation,
             ),
@@ -328,7 +346,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       next: next,
                       snooze: snooze,
                       onCancelSnooze: _cancelSnooze,
-                      resumeAt: resumeAt,
+                      vacation: vacation,
                       onEndVacation: () => _setVacation(null),
                     ),
                     const SizedBox(height: 24),
@@ -353,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: AlarmTile(
                             key: ValueKey('alarm-${alarm.id}'),
                             alarm: alarm,
-                            resumeAt: resumeAt,
+                            vacation: vacation,
                             onPressed: () => navigateToAlarmEditScreen(alarm),
                             onDismissed: () => _delete(alarm),
                             onToggleActive: (v) => _toggle(alarm, v),
@@ -390,15 +408,25 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 32),
       child: Column(
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: const BoxDecoration(
+          // L'icône « + » crée aussi une alarme, comme le bouton
+          Semantics(
+            button: true,
+            label: context.translate('alarms.new'),
+            excludeSemantics: true,
+            child: Material(
               color: ThemeColors.nightSurfaceHigh,
-              shape: BoxShape.circle,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onCreate,
+                child: const SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: Icon(Icons.alarm_add_rounded,
+                      size: 44, color: ThemeColors.secondary),
+                ),
+              ),
             ),
-            child: const Icon(Icons.alarm_add_rounded,
-                size: 44, color: ThemeColors.secondary),
           ),
           const SizedBox(height: 20),
           Text(context.translate('empty.title'), style: textTheme.titleLarge),

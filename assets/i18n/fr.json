@@ -31,7 +31,10 @@
         "weekend": "Le week-end",
         "everyday": "Tous les jours",
         "weekly_short": "Chaque semaine",
-        "n_weeks_short": "1 sem. sur {weeks}"
+        "n_weeks_short": "1 sem. sur {weeks}",
+        "once_hint": "Aucun jour choisi : l'alarme sonnera une seule fois.",
+        "days_hint": "Touchez un jour pour l'ajouter ou le retirer.",
+        "exceptions": "Jours fériés et vacances"
     },
     "skip": {
         "next": "Passer la prochaine",
@@ -149,8 +152,8 @@
     "logs_isSnooze": "Rappel différé",
     "vacation": {
         "title": "Vacances",
-        "pick": "Dernier jour de vacances",
-        "change": "Modifier la date de retour",
+        "pick": "Dates de vos vacances",
+        "change": "Modifier les dates",
         "resume": "Reprendre les alarmes maintenant",
         "resume_short": "Reprendre",
         "resumed": "Les alarmes ont repris.",
@@ -158,7 +161,13 @@
         "banner": "En vacances jusqu'à {day} inclus",
         "ignore": "Sonne aussi en vacances",
         "ignore_hint": "Ignore le mode vacances (médicament, animal…)",
-        "ignore_short": "Même en vacances"
+        "ignore_short": "Même en vacances",
+        "cancel": "Annuler les vacances prévues",
+        "confirm": "Valider",
+        "first_day": "Premier jour",
+        "last_day": "Dernier jour",
+        "planned": "Vacances enregistrées : les alarmes récurrentes seront en pause.",
+        "banner_upcoming": "Vacances prévues : {from} → {to}"
     },
     "planning": {
         "title": "Planning",

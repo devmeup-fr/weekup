@@ -1,3 +1,4 @@
+import 'package:weekup/models/vacation.dart';
 import 'package:weekup/utils/holidays.dart';
 
 /// Raison pour laquelle une occurrence prévue ne sonnera pas.
@@ -212,8 +213,8 @@ class AlarmModel {
   /// chacune marquée de son éventuelle exclusion. Les alarmes ponctuelles et
   /// les rappels différés ne sont pas concernés par les exclusions.
   ///
-  /// [resumeAt] : fin du mode vacances (les récurrentes reprennent à cette date).
-  Iterable<Occurrence> _schedule(DateTime from, {DateTime? resumeAt}) sync* {
+  /// [vacation] : période de vacances (les récurrentes ne sonnent pas).
+  Iterable<Occurrence> _schedule(DateTime from, {Vacation? vacation}) sync* {
     if (isOneShot) {
       final date = oneShotDate()!;
       if (!_day(date).isBefore(_day(from))) yield Occurrence(date);
@@ -235,7 +236,7 @@ class AlarmModel {
 
       final candidate = _at(d);
       OccurrenceExclusion? excluded;
-      if (resumeAt != null && !ignoreVacation && candidate.isBefore(resumeAt)) {
+      if (vacation != null && !ignoreVacation && vacation.covers(candidate)) {
         excluded = OccurrenceExclusion.paused;
       } else if (skipHolidays && holidayOn(d) != null) {
         excluded = OccurrenceExclusion.holiday;
@@ -252,15 +253,15 @@ class AlarmModel {
   /// - hebdo via selectedDays (>=1 true), quotidien si selectedDays vide
   /// - récurrence toutes les N semaines alignée sur la semaine de createdFor
   /// - la date de début (createdFor), l'occurrence sautée (skippedUntil),
-  ///   les jours fériés (skipHolidays) et le mode vacances ([resumeAt])
+  ///   les jours fériés (skipHolidays) et le mode vacances ([vacation])
   List<DateTime> upcomingOccurrences(
     int count, {
     DateTime? now,
-    DateTime? resumeAt,
+    Vacation? vacation,
   }) {
     if (!isActive || count <= 0) return const [];
     now ??= DateTime.now();
-    return _schedule(now, resumeAt: isSnooze ? null : resumeAt)
+    return _schedule(now, vacation: isSnooze ? null : vacation)
         .where((o) => o.rings && o.date.isAfter(now!))
         .map((o) => o.date)
         .take(count)
@@ -272,18 +273,18 @@ class AlarmModel {
   List<Occurrence> occurrencesBetween(
     DateTime from,
     DateTime to, {
-    DateTime? resumeAt,
+    Vacation? vacation,
   }) {
     if (!isActive) return const [];
-    return _schedule(from, resumeAt: isSnooze ? null : resumeAt)
+    return _schedule(from, vacation: isSnooze ? null : vacation)
         .where((o) => !o.date.isBefore(from))
         .takeWhile((o) => o.date.isBefore(to))
         .toList();
   }
 
   /// Prochaine occurrence, ou null si inactive / expirée.
-  DateTime? getNextOccurrence({DateTime? now, DateTime? resumeAt}) {
-    final next = upcomingOccurrences(1, now: now, resumeAt: resumeAt);
+  DateTime? getNextOccurrence({DateTime? now, Vacation? vacation}) {
+    final next = upcomingOccurrences(1, now: now, vacation: vacation);
     return next.isEmpty ? null : next.first;
   }
 }

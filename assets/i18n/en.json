@@ -31,7 +31,10 @@
         "weekend": "Weekends",
         "everyday": "Every day",
         "weekly_short": "Every week",
-        "n_weeks_short": "1 week in {weeks}"
+        "n_weeks_short": "1 week in {weeks}",
+        "once_hint": "No day selected: the alarm rings only once.",
+        "days_hint": "Tap a day to add or remove it.",
+        "exceptions": "Holidays and vacation"
     },
     "skip": {
         "next": "Skip next",
@@ -149,8 +152,8 @@
     "logs_isSnooze": "Snooze",
     "vacation": {
         "title": "Holidays",
-        "pick": "Last day off",
-        "change": "Change return date",
+        "pick": "Your vacation dates",
+        "change": "Change the dates",
         "resume": "Resume alarms now",
         "resume_short": "Resume",
         "resumed": "Alarms resumed.",
@@ -158,7 +161,13 @@
         "banner": "Off until {day} included",
         "ignore": "Rings during holidays too",
         "ignore_hint": "Ignores holiday mode (medication, pets…)",
-        "ignore_short": "Even on holiday"
+        "ignore_short": "Even on holiday",
+        "cancel": "Cancel planned vacation",
+        "confirm": "Save",
+        "first_day": "First day",
+        "last_day": "Last day",
+        "planned": "Vacation saved: recurring alarms will be paused.",
+        "banner_upcoming": "Vacation planned: {from} → {to}"
     },
     "planning": {
         "title": "Planner",
