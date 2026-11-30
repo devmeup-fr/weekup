@@ -40,8 +40,7 @@ class AlarmNotificationTexts {
       stopButton: context.translate('stop_alarm_button'),
       upcoming: UpcomingTexts(
         title: context.translate('upcoming.title'),
-        titleNamed: context.translate('upcoming.title_named'),
-        body: context.translate('upcoming.body'),
+        days: [for (var i = 0; i < 7; i++) shortDayLabel(context, i)],
         ignore: context.translate('upcoming.ignore'),
         channelName: context.translate('upcoming.channel'),
         ringBody: context.translate('ring_notif.body'),

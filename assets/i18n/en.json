@@ -200,9 +200,7 @@
         "section": "Before it rings",
         "setting": "Notify before the alarm",
         "setting_hint": "A notification lets you dismiss the next ring",
-        "title": "Alarm at {time}",
-        "title_named": "{title} · {time}",
-        "body": "Coming up. Dismiss it if you're already up.",
+        "title": "Upcoming alarm",
         "ignore": "Dismiss",
         "channel": "Upcoming alarms"
     },

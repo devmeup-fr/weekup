@@ -50,6 +50,10 @@ String formatRelativeDay(BuildContext context, DateTime date,
   return DateFormat('EEE d MMM', localeCode(context)).format(date);
 }
 
+/// Nom court localisé du jour avec sa ponctuation, « lun. » (index 0 = lundi).
+String shortDayLabel(BuildContext context, int index) =>
+    DateFormat('EEE', localeCode(context)).format(DateTime(2024, 1, 1 + index));
+
 /// Nom court localisé du jour (index 0 = lundi).
 String shortDayName(BuildContext context, int index) {
   // 1er janvier 2024 = lundi

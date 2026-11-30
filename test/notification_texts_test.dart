@@ -10,9 +10,8 @@ void main() {
     body: 'Votre alarme sonne.',
     stopButton: "Arrêter l'alarme",
     upcoming: UpcomingTexts(
-      title: 'Alarme à {time}',
-      titleNamed: '{title} · {time}',
-      body: 'Bientôt.',
+      title: 'Alarme à venir',
+      days: ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'],
       ignore: 'Ignorer',
       channelName: 'Alarmes imminentes',
       ringBody: 'Il est {time}',
@@ -30,7 +29,8 @@ void main() {
     ),
   );
 
-  test('les textes mis en cache sont relus à l\'identique (moteur '
+  test(
+      'les textes mis en cache sont relus à l\'identique (moteur '
       'd\'arrière-plan)', () async {
     SharedPreferences.setMockInitialValues({});
     expect(await AlarmNotificationTexts.cached(), isNull);

@@ -23,10 +23,12 @@ const String kNotificationIcon = 'ic_launcher_monochrome';
 /// Textes des notifications « alarme imminente », résolus avec un
 /// BuildContext avant d'être utilisés hors de l'interface.
 class UpcomingTexts {
-  /// Modèles avec `{time}` (et `{title}` pour [titleNamed]).
+  /// « Alarme à venir » ; le texte donne le jour, l'heure et le nom,
+  /// comme l'horloge d'Android.
   final String title;
-  final String titleNamed;
-  final String body;
+
+  /// Noms courts des jours, du lundi au dimanche (« lun. »).
+  final List<String> days;
   final String ignore;
   final String channelName;
 
@@ -38,8 +40,7 @@ class UpcomingTexts {
 
   const UpcomingTexts({
     required this.title,
-    required this.titleNamed,
-    required this.body,
+    required this.days,
     required this.ignore,
     required this.channelName,
     required this.ringBody,
@@ -50,8 +51,7 @@ class UpcomingTexts {
 
   Map<String, dynamic> toMap() => {
         'title': title,
-        'titleNamed': titleNamed,
-        'body': body,
+        'days': days,
         'ignore': ignore,
         'channelName': channelName,
         'ringBody': ringBody,
@@ -62,8 +62,7 @@ class UpcomingTexts {
 
   factory UpcomingTexts.fromMap(Map<String, dynamic> m) => UpcomingTexts(
         title: m['title'] as String,
-        titleNamed: m['titleNamed'] as String,
-        body: m['body'] as String,
+        days: (m['days'] as List?)?.cast<String>() ?? const [],
         ignore: m['ignore'] as String,
         channelName: m['channelName'] as String,
         ringBody: m['ringBody'] as String? ?? '{time}',
@@ -213,11 +212,13 @@ class UpcomingAlarmNotifications {
 
       final time =
           '${e.date.hour.toString().padLeft(2, '0')}:${e.date.minute.toString().padLeft(2, '0')}';
-      final title = e.alarm.hasTitle
-          ? texts.titleNamed
-              .replaceAll('{time}', time)
-              .replaceAll('{title}', e.alarm.title!)
-          : texts.title.replaceAll('{time}', time);
+      // Textes mis en cache par une version précédente : « Alarme à {time} »
+      final title = texts.title.replaceAll('{time}', time);
+      final body = [
+        if (texts.days.length == 7) '${texts.days[e.date.weekday - 1]} $time',
+        if (texts.days.length != 7) time,
+        if (e.alarm.hasTitle) e.alarm.title!,
+      ].join(' · ');
 
       final details = NotificationDetails(
         android: AndroidNotificationDetails(
@@ -246,7 +247,7 @@ class UpcomingAlarmNotifications {
         await _plugin.zonedSchedule(
           id: entry.key,
           title: title,
-          body: texts.body,
+          body: body,
           scheduledDate: when,
           notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -257,7 +258,7 @@ class UpcomingAlarmNotifications {
         await _plugin.zonedSchedule(
           id: entry.key,
           title: title,
-          body: texts.body,
+          body: body,
           scheduledDate: when,
           notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
