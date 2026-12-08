@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:alarm/service/alarm_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:weekup/models/alarm_model.dart';
 import 'package:weekup/models/vacation.dart';
+import 'package:weekup/services/alarm_service.dart';
 
 /// Textes du widget, résolus avec un BuildContext.
 class NextAlarmWidgetTexts {
@@ -41,6 +44,9 @@ class NextAlarmWidgetTexts {
   final String week;
   final String noAlarm;
 
+  /// Bouton qui ignore la prochaine sonnerie (ou annule le rappel différé).
+  final String ignore;
+
   const NextAlarmWidgetTexts({
     required this.header,
     required this.empty,
@@ -59,6 +65,7 @@ class NextAlarmWidgetTexts {
     this.vacationPlanned = 'Vacation: {from} → {to}',
     this.week = 'Planning',
     this.noAlarm = 'No alarm',
+    this.ignore = 'Dismiss',
   });
 
   Map<String, dynamic> toMap() => {
@@ -79,6 +86,7 @@ class NextAlarmWidgetTexts {
         'vacationPlanned': vacationPlanned,
         'week': week,
         'noAlarm': noAlarm,
+        'ignore': ignore,
       };
 
   factory NextAlarmWidgetTexts.fromMap(Map<String, dynamic> m) {
@@ -104,6 +112,7 @@ class NextAlarmWidgetTexts {
       vacationPlanned: s('vacationPlanned', d.vacationPlanned),
       week: s('week', d.week),
       noAlarm: s('noAlarm', d.noAlarm),
+      ignore: s('ignore', d.ignore),
     );
   }
 
@@ -152,6 +161,9 @@ class NextAlarmWidgetService {
 
     final sorted = [...occurrences]..sort((a, b) => a.date.compareTo(b.date));
     final next = sorted.take(maxEntries).toList();
+    // Moteur d'arrière-plan (bouton du widget ou d'une notification, app
+    // fermée) : les formats de date de la langue n'y sont pas encore chargés.
+    await initializeDateFormatting(texts.locale);
     final dayFormat = DateFormat('EEE d MMM', texts.locale);
     final timeFormat = DateFormat('HH:mm');
 
@@ -162,6 +174,9 @@ class NextAlarmWidgetService {
       for (final o in next)
         {
           't': o.date.millisecondsSinceEpoch,
+          // Pour le bouton « Ignorer » (onNextAlarmWidgetAction)
+          'id': o.alarm.id,
+          'snooze': o.alarm.isSnooze,
           'time': timeFormat.format(o.date),
           'day': dayFormat.format(o.date),
           'label': label(o.alarm),
@@ -248,5 +263,32 @@ class NextAlarmWidgetService {
           {'time': timeFormat.format(i.date), 'label': i.label, 'off': i.off},
       ],
     };
+  }
+}
+
+/// Bouton « Ignorer » du widget (`weekup://ignore?id=…&t=…&snooze=…`),
+/// exécuté par home_widget dans un moteur Flutter d'arrière-plan, sans
+/// ouvrir l'app : comme le bouton de la notification « alarme imminente »,
+/// la sonnerie est sautée (une alarme ponctuelle est désactivée) ; un rappel
+/// différé est annulé. La replanification met le widget à jour.
+@pragma('vm:entry-point')
+Future<void> onNextAlarmWidgetAction(Uri? uri) async {
+  if (uri == null || uri.host != 'ignore') return;
+  final id = int.tryParse(uri.queryParameters['id'] ?? '');
+  final t = int.tryParse(uri.queryParameters['t'] ?? '');
+  if (id == null || t == null) return;
+
+  final texts = await AlarmNotificationTexts.cached();
+  if (texts == null) return;
+  await AlarmStorage.init();
+  final service = AlarmService();
+  if (uri.queryParameters['snooze'] == 'true') {
+    await service.clearSnoozesWith(texts);
+  } else {
+    await service.ignoreOccurrence(
+      id,
+      DateTime.fromMillisecondsSinceEpoch(t),
+    );
+    await service.syncAlarms(texts);
   }
 }

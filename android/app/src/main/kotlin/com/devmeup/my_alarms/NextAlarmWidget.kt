@@ -16,6 +16,7 @@ import android.text.style.StyleSpan
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
@@ -26,8 +27,8 @@ import java.util.Calendar
 /**
  * Widget « Prochaine alarme », en trois tailles :
  * - petit : l'heure et le jour ;
- * - moyen : la prochaine alarme en détail (nom, répétition, jours) et un
- *   bouton Vacances ;
+ * - moyen : la prochaine alarme en détail (nom, répétition, jours), un
+ *   bouton Ignorer (sans ouvrir l'app) et un bouton Vacances ;
  * - grand : en plus, la semaine comme dans le planning de l'app.
  *
  * L'app enregistre les prochaines sonneries et la semaine (horodatages +
@@ -108,6 +109,26 @@ class NextAlarmWidget : HomeWidgetProvider() {
         if (size == Size.SMALL) return views
 
         views.setTextViewText(R.id.widget_header, s.text("header"))
+
+        // Ignorer : saute cette sonnerie (ou annule le rappel différé) en
+        // arrière-plan, voir onNextAlarmWidgetAction côté Dart
+        val nextId = next?.optInt("id", -1) ?: -1
+        views.setViewVisibility(R.id.widget_ignore, if (nextId < 0) View.GONE else View.VISIBLE)
+        if (next != null && nextId >= 0) {
+            s.text("ignore").takeIf { it.isNotEmpty() }
+                ?.let { views.setContentDescription(R.id.widget_ignore, it) }
+            val uri = Uri.Builder()
+                .scheme("weekup")
+                .authority("ignore")
+                .appendQueryParameter("id", nextId.toString())
+                .appendQueryParameter("t", next.getLong("t").toString())
+                .appendQueryParameter("snooze", next.optBoolean("snooze").toString())
+                .build()
+            views.setOnClickPendingIntent(
+                R.id.widget_ignore,
+                HomeWidgetBackgroundIntent.getBroadcast(context, uri),
+            )
+        }
         views.setTextViewText(R.id.widget_vacation, s.text("vacation"))
         views.setInt(
             R.id.widget_vacation,

@@ -2,6 +2,7 @@
 <resources>
     <string name="next_alarm_widget_description">Prochaine alarme</string>
     <string name="widget_vacation">Vacances</string>
+    <string name="widget_ignore">Ignorer</string>
     <string name="widget_preview_time">07:00</string>
     <string name="widget_preview_day">Demain</string>
 </resources>

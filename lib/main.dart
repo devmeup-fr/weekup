@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:alarm/alarm.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,11 +7,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/blocs/locale_cubit.dart';
 import 'core/utils/localization_util.dart';
 import 'screens/home_screen.dart';
+import 'services/next_alarm_widget_service.dart';
 import 'theme/colors.dart';
 import 'theme/themes.dart';
 
@@ -26,6 +30,10 @@ void main() async {
   setSystemUIMode();
 
   await Alarm.init();
+  if (Platform.isAndroid) {
+    // Bouton « Ignorer » du widget d'écran d'accueil
+    await HomeWidget.registerInteractivityCallback(onNextAlarmWidgetAction);
+  }
 
   // CLEAN PREF USE
   if (WITH_CLEAN_PREF) {

@@ -27,6 +27,13 @@
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
+            <!-- Les liens weekup:// des boutons du widget sont traités par
+                 home_widget (HomeScreen._onWidgetLink). Sans cette ligne,
+                 Flutter les pousse aussi comme route et empile un second
+                 écran d'accueil. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -53,6 +60,15 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/next_alarm_widget_info" />
+        </receiver>
+        <!-- Bouton « Ignorer » du widget : traité en arrière-plan, sans
+             ouvrir l'app (NextAlarmWidgetService.onWidgetAction) -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
+            </intent-filter>
         </receiver>
         <receiver
             android:name="es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver"

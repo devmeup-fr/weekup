@@ -54,7 +54,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) setState(() {});
     });
 
+    final firstLoad = loadAlarms();
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // App ouverte par un bouton du widget : on va droit à l'écran demandé,
+      // dès les alarmes lues, sans attendre la replanification.
+      if (Platform.isAndroid) {
+        _widgetClicks = HomeWidget.widgetClicked.listen(_onWidgetLink);
+        final link = await HomeWidget.initiallyLaunchedFromHomeWidget();
+        await firstLoad;
+        _onWidgetLink(link);
+      }
+      if (!mounted) return;
       await AlarmPermissionsService.checkNotificationPermission(context);
       if (Alarm.android && mounted) {
         await AlarmPermissionsService.checkAndroidScheduleExactAlarmPermission(
@@ -62,12 +73,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       }
       if (mounted) await _resync();
-      if (Platform.isAndroid && mounted) {
-        _onWidgetLink(await HomeWidget.initiallyLaunchedFromHomeWidget());
-        _widgetClicks = HomeWidget.widgetClicked.listen(_onWidgetLink);
-      }
     });
-    unawaited(loadAlarms());
   }
 
   @override

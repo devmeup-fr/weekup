@@ -68,6 +68,7 @@ class AlarmNotificationTexts {
         vacationPlanned: context.translate('vacation.banner_upcoming'),
         week: context.translate('planning.title'),
         noAlarm: context.translate('planning.no_alarm'),
+        ignore: context.translate('upcoming.ignore'),
       ),
     );
   }

@@ -71,6 +71,20 @@
             android:text="@string/widget_preview_day"
             android:textColor="#D9FFFFFF"
             android:textSize="14sp" />
+
+        <!-- Rond à icône seule : un libellé couperait le jour sur un widget
+             de 3 colonnes -->
+        <ImageView
+            android:id="@+id/widget_ignore"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_pill"
+            android:contentDescription="@string/widget_ignore"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_ignore"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView
