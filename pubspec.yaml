@@ -1,7 +1,7 @@
 name: 'weekup'
 description: 'WeekUp'
 publish_to: 'none'
-version: 0.7.5+22
+version: 0.7.6+23
 
 environment:
   sdk: '>=3.2.2 <4.0.0'
